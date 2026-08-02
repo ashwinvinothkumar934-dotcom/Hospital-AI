@@ -1,0 +1,13 @@
+fever,cough,headache,fatigue,sore_throat,breathing_difficulty,loss_of_smell,chest_pain,nausea,vomiting,light_sensitivity,disease
+1,1,1,1,1,0,0,0,0,0,0,Influenza
+1,1,1,1,0,1,1,0,0,0,0,COVID-19
+1,1,0,0,1,0,0,0,0,0,0,Common Cold
+1,0,1,1,0,0,0,0,0,0,0,Viral Fever
+1,1,0,0,0,1,0,1,0,0,0,Pneumonia
+0,0,1,0,0,0,0,0,1,1,1,Migraine
+1,1,1,0,1,0,0,0,0,0,0,Influenza
+1,1,0,1,0,1,1,0,0,0,0,COVID-19
+1,1,0,0,1,0,0,0,0,0,0,Common Cold
+1,0,1,1,0,0,0,0,0,0,0,Viral Fever
+1,1,0,0,0,1,0,1,0,0,0,Pneumonia
+0,0,1,0,0,0,0,0,1,1,1,Migraine
