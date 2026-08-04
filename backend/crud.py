@@ -288,3 +288,110 @@ def get_user_by_email(db: Session, email: str):
         .filter(models.User.email == email)
         .first()
     )
+
+# =========================
+# PRESCRIPTION CRUD
+# =========================
+
+def create_prescription(
+    db: Session,
+    prescription: schemas.PrescriptionCreate
+):
+    db_prescription = models.Prescription(
+        patient_id=prescription.patient_id,
+        doctor_id=prescription.doctor_id,
+        diagnosis=prescription.diagnosis,
+        medicines=prescription.medicines,
+        dosage=prescription.dosage,
+        notes=prescription.notes,
+        prescribed_date=prescription.prescribed_date
+    )
+
+    db.add(db_prescription)
+    db.commit()
+    db.refresh(db_prescription)
+
+    return db_prescription
+
+
+def get_prescriptions(db):
+    return db.query(models.Prescription).all()
+
+
+def get_prescription(db, prescription_id):
+    return (
+        db.query(models.Prescription)
+        .filter(models.Prescription.id == prescription_id)
+        .first()
+    )
+
+
+def update_prescription(
+    db,
+    prescription_id,
+    prescription
+):
+    db_prescription = (
+        db.query(models.Prescription)
+        .filter(models.Prescription.id == prescription_id)
+        .first()
+    )
+
+    if db_prescription:
+        db_prescription.patient_id = prescription.patient_id
+        db_prescription.doctor_id = prescription.doctor_id
+        db_prescription.diagnosis = prescription.diagnosis
+        db_prescription.medicines = prescription.medicines
+        db_prescription.dosage = prescription.dosage
+        db_prescription.notes = prescription.notes
+        db_prescription.prescribed_date = prescription.prescribed_date
+
+        db.commit()
+        db.refresh(db_prescription)
+
+    return db_prescription
+
+
+def delete_prescription(db, prescription_id):
+    prescription = (
+        db.query(models.Prescription)
+        .filter(models.Prescription.id == prescription_id)
+        .first()
+    )
+
+    if prescription:
+        db.delete(prescription)
+        db.commit()
+
+    return prescription
+
+# ==========================
+# Patient Medical History
+# ==========================
+
+def get_patient_history(db: Session, patient_id: int):
+    patient = db.query(models.Patient).filter(
+        models.Patient.id == patient_id
+    ).first()
+
+    if not patient:
+        return None
+
+    appointments = db.query(models.Appointment).filter(
+        models.Appointment.patient_id == patient_id
+    ).all()
+
+    ehr_records = db.query(models.EHR).filter(
+        models.EHR.patient_id == patient_id
+    ).all()
+
+    prescriptions = db.query(models.Prescription).filter(
+        models.Prescription.patient_id == patient_id
+    ).all()
+
+    return {
+        "patient": patient,
+        "appointments": appointments,
+        "ehr_records": ehr_records,
+        "prescriptions": prescriptions
+    }

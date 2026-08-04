@@ -93,6 +93,34 @@ class EHRResponse(EHRBase):
 
 
 # ----------------------------
+# Prescription Schemas
+# ----------------------------
+class PrescriptionBase(BaseModel):
+    patient_id: int
+    doctor_id: int
+    diagnosis: str
+    medicines: str
+    dosage: str
+    notes: str | None = None
+    prescribed_date: datetime
+
+
+class PrescriptionCreate(PrescriptionBase):
+    pass
+
+
+class PrescriptionUpdate(PrescriptionBase):
+    pass
+
+
+class PrescriptionResponse(PrescriptionBase):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+
+# ----------------------------
 # User Schemas
 # ----------------------------
 class UserRegister(BaseModel):
@@ -124,3 +152,16 @@ class UserResponse(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+# ==========================
+# Patient Medical History
+# ==========================
+
+class PatientHistory(BaseModel):
+    patient: PatientResponse
+    appointments: list[AppointmentResponse]
+    ehr_records: list[EHRResponse]
+    prescriptions: list[PrescriptionResponse]
+
+    class Config:
+        from_attributes = True

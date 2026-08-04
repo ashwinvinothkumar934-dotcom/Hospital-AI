@@ -5,7 +5,8 @@ from backend.database import get_db
 from backend import schemas, crud
 from backend.dependencies import (
     get_current_user,
-    staff_required
+    staff_required,
+    admin_required
 )
 
 router = APIRouter(
@@ -40,6 +41,33 @@ def get_patients(
     current_user=Depends(get_current_user)
 ):
     return crud.get_patients(db)
+
+
+# ==========================
+# GET PATIENT MEDICAL HISTORY
+# Any Logged-in User
+# ==========================
+@router.get(
+    "/history/{patient_id}",
+    response_model=schemas.PatientHistory
+)
+def get_patient_history(
+    patient_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    history = crud.get_patient_history(
+        db,
+        patient_id
+    )
+
+    if history is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
+        )
+
+    return history
 
 
 # ==========================
@@ -93,8 +121,6 @@ def update_patient(
 # DELETE PATIENT
 # Admin only
 # ==========================
-from backend.dependencies import admin_required
-
 @router.delete("/{patient_id}")
 def delete_patient(
     patient_id: int,

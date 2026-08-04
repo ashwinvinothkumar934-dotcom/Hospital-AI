@@ -2,6 +2,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt
 from sqlalchemy.orm import Session
+import traceback
 
 from backend.database import get_db
 from backend.config import SECRET_KEY, ALGORITHM
@@ -15,9 +16,12 @@ def get_current_user(
     db: Session = Depends(get_db)
 ):
     token = credentials.credentials
+    print("TOKEN RECEIVED:", repr(token))
 
     print("=" * 60)
     print("TOKEN RECEIVED:", token)
+    print("SECRET_KEY:", SECRET_KEY)
+    print("ALGORITHM:", ALGORITHM)
 
     try:
         payload = jwt.decode(
@@ -38,7 +42,11 @@ def get_current_user(
             )
 
     except Exception as e:
-        print("JWT ERROR:", str(e))
+        print("=" * 60)
+        print("JWT EXCEPTION TYPE:", type(e).__name__)
+        print("JWT EXCEPTION:", repr(e))
+        traceback.print_exc()
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid Token"
@@ -61,40 +69,28 @@ def get_current_user(
 # ROLE-BASED AUTHORIZATION
 # ==========================
 
-def admin_required(
-    current_user=Depends(get_current_user)
-):
+def admin_required(current_user=Depends(get_current_user)):
     if current_user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required"
         )
-
     return current_user
 
 
-def doctor_required(
-    current_user=Depends(get_current_user)
-):
+def doctor_required(current_user=Depends(get_current_user)):
     if current_user.role not in ["doctor", "admin"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Doctor access required"
         )
-
     return current_user
 
 
-def staff_required(
-    current_user=Depends(get_current_user)
-):
-    if current_user.role not in [
-        "staff",
-        "admin"
-    ]:
+def staff_required(current_user=Depends(get_current_user)):
+    if current_user.role not in ["staff", "admin"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Staff access required"
         )
-
     return current_user

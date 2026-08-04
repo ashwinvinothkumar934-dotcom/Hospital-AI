@@ -33,6 +33,11 @@ class Patient(Base):
         back_populates="patient"
     )
 
+    prescriptions = relationship(
+        "Prescription",
+        back_populates="patient"
+    )
+
 
 # ---------------------------
 # Doctor Model
@@ -55,6 +60,11 @@ class Doctor(Base):
 
     ehr_records = relationship(
         "EHR",
+        back_populates="doctor"
+    )
+
+    prescriptions = relationship(
+        "Prescription",
         back_populates="doctor"
     )
 
@@ -158,6 +168,62 @@ class EHR(Base):
     doctor = relationship(
         "Doctor",
         back_populates="ehr_records"
+    )
+
+
+# ---------------------------
+# Prescription Model
+# ---------------------------
+class Prescription(Base):
+    __tablename__ = "prescriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    patient_id = Column(
+        Integer,
+        ForeignKey("patients.id"),
+        nullable=False
+    )
+
+    doctor_id = Column(
+        Integer,
+        ForeignKey("doctors.id"),
+        nullable=False
+    )
+
+    diagnosis = Column(
+        String,
+        nullable=False
+    )
+
+    medicines = Column(
+        String,
+        nullable=False
+    )
+
+    dosage = Column(
+        String,
+        nullable=False
+    )
+
+    notes = Column(
+        String,
+        nullable=True
+    )
+
+    prescribed_date = Column(
+        DateTime,
+        nullable=False
+    )
+
+    patient = relationship(
+        "Patient",
+        back_populates="prescriptions"
+    )
+
+    doctor = relationship(
+        "Doctor",
+        back_populates="prescriptions"
     )
 
 

@@ -1,6 +1,8 @@
 import joblib
 import pandas as pd
 
+from backend.ai.prescription import get_prescription
+
 # Load trained model
 model = joblib.load("backend/ml/model.pkl")
 label_encoder = joblib.load("backend/ml/label_encoder.pkl")
@@ -38,10 +40,10 @@ def predict_disease(symptoms: list):
     prediction = model.predict(df)[0]
     disease = label_encoder.inverse_transform([prediction])[0]
 
-    # Get confidence score
+    # Confidence score
     confidence = round(max(model.predict_proba(df)[0]) * 100, 2)
 
-    return {
-        "predicted_disease": disease,
-        "confidence": confidence
-    }
+    # Get AI prescription
+    result = get_prescription(disease, confidence)
+
+    return result

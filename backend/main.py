@@ -7,6 +7,7 @@ from backend.routers import (
     doctors,
     appointments,
     ehr,
+    prescriptions,
     auth,
     dashboard,
     ai
@@ -27,6 +28,7 @@ app.include_router(patients.router)
 app.include_router(doctors.router)
 app.include_router(appointments.router)
 app.include_router(ehr.router)
+app.include_router(prescriptions.router)
 app.include_router(dashboard.router)
 app.include_router(ai.router)
 
