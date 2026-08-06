@@ -1,179 +1,375 @@
 import { useEffect, useState } from "react";
-import api from "../services/api";
 import MainLayout from "../layouts/MainLayout";
+import api from "../services/api";
 
 import {
+  Paper,
   Typography,
   Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Paper,
-  TextField,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
+  TextField,
+  Snackbar,
+  Alert,
+  Box,
+  IconButton
 } from "@mui/material";
 
+import {
+  DataGrid
+} from "@mui/x-data-grid";
+
+import {
+  Add,
+  Edit,
+  Delete,
+  Refresh
+} from "@mui/icons-material";
+
 function Patients() {
-  const [patients, setPatients] = useState([]);
 
-  const [open, setOpen] = useState(false);
-
-  const [patient, setPatient] = useState({
+  const emptyPatient = {
     name: "",
     age: "",
     gender: "",
-    phone: "",
+    phone: ""
+  };
+
+  const [patients, setPatients] = useState([]);
+
+  const [loading, setLoading] = useState(false);
+
+  const [open, setOpen] = useState(false);
+
+  const [editing, setEditing] = useState(false);
+
+  const [search, setSearch] = useState("");
+
+  const [patient, setPatient] = useState(emptyPatient);
+
+  const [selectedId, setSelectedId] = useState(null);
+
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success"
   });
 
   useEffect(() => {
     loadPatients();
   }, []);
 
-  const loadPatients = async () => {
-    try {
-      const response = await api.get("/patients");
-      setPatients(response.data);
-    } catch (error) {
-      console.log(error);
-    }
+  const showMessage = (
+    message,
+    severity = "success"
+  ) => {
+    setSnackbar({
+      open: true,
+      message,
+      severity
+    });
   };
 
-  const addPatient = async () => {
+  const loadPatients = async () => {
+
+    setLoading(true);
+
     try {
-      await api.post("/patients", patient);
 
-      setOpen(false);
+      const response = await api.get("/patients");
 
-      setPatient({
-        name: "",
-        age: "",
-        gender: "",
-        phone: "",
-      });
+      setPatients(response.data);
+
+    } catch (error) {
+
+      showMessage(
+        "Failed to load patients",
+        "error"
+      );
+
+    }
+
+    setLoading(false);
+
+  };
+
+  const handleOpen = () => {
+
+    setEditing(false);
+
+    setSelectedId(null);
+
+    setPatient(emptyPatient);
+
+    setOpen(true);
+
+  };
+
+  const handleClose = () => {
+
+    setOpen(false);
+
+    setPatient(emptyPatient);
+
+  };
+
+  const savePatient = async () => {
+
+    try {
+
+      if (
+        patient.name === "" ||
+        patient.gender === "" ||
+        patient.phone === ""
+      ) {
+
+        showMessage(
+          "Fill all fields",
+          "warning"
+        );
+
+        return;
+
+      }
+
+      if (editing) {
+
+        await api.put(
+          `/patients/${selectedId}`,
+          patient
+        );
+
+        showMessage(
+          "Patient Updated Successfully"
+        );
+
+      }
+
+      else {
+
+        await api.post(
+          "/patients",
+          patient
+        );
+
+        showMessage(
+          "Patient Added Successfully"
+        );
+
+      }
+
+      handleClose();
 
       loadPatients();
 
-    } catch (error) {
-      console.log(error);
     }
+
+    catch {
+
+      showMessage(
+        "Operation Failed",
+        "error"
+      );
+
+    }
+
+  };
+
+  const editPatient = (row) => {
+
+    setEditing(true);
+
+    setSelectedId(row.id);
+
+    setPatient({
+      name: row.name,
+      age: row.age,
+      gender: row.gender,
+      phone: row.phone
+    });
+
+    setOpen(true);
+
   };
 
   const deletePatient = async (id) => {
 
-    if (!window.confirm("Delete this patient?")) return;
+    if (!window.confirm("Delete this patient?"))
+      return;
 
     try {
 
       await api.delete(`/patients/${id}`);
 
+      showMessage(
+        "Patient Deleted Successfully"
+      );
+
       loadPatients();
 
-    } catch (error) {
+    }
 
-      console.log(error);
+    catch {
+
+      showMessage(
+        "Delete Failed",
+        "error"
+      );
 
     }
 
   };
 
+  const filteredPatients = patients.filter((p) =>
+    p.name.toLowerCase().includes(search.toLowerCase()) ||
+    p.phone.toLowerCase().includes(search.toLowerCase()) ||
+    p.gender.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const columns = [
+    {
+      field: "id",
+      headerName: "ID",
+      width: 80,
+    },
+    {
+      field: "name",
+      headerName: "Name",
+      flex: 1,
+    },
+    {
+      field: "age",
+      headerName: "Age",
+      width: 100,
+    },
+    {
+      field: "gender",
+      headerName: "Gender",
+      width: 120,
+    },
+    {
+      field: "phone",
+      headerName: "Phone",
+      flex: 1,
+    },
+    {
+      field: "actions",
+      headerName: "Actions",
+      width: 180,
+      sortable: false,
+      renderCell: (params) => (
+        <>
+          <IconButton
+            color="primary"
+            onClick={() => editPatient(params.row)}
+          >
+            <Edit />
+          </IconButton>
+
+          <IconButton
+            color="error"
+            onClick={() =>
+              deletePatient(params.row.id)
+            }
+          >
+            <Delete />
+          </IconButton>
+        </>
+      ),
+    },
+  ];
+
   return (
+
     <MainLayout>
 
-      <Typography variant="h4" gutterBottom>
-        Patients
+      <Typography
+        variant="h4"
+        gutterBottom
+      >
+        Patients Management
       </Typography>
 
-      <Button
-        variant="contained"
-        onClick={() => setOpen(true)}
-        sx={{ mb: 2 }}
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        mb={2}
       >
-        Add Patient
-      </Button>
 
-      <Paper>
+        <TextField
+          label="Search Patient"
+          value={search}
+          onChange={(e) =>
+            setSearch(e.target.value)
+          }
+          sx={{ width: 350 }}
+        />
 
-        <Table>
+        <Box>
 
-          <TableHead>
+          <Button
+            variant="contained"
+            startIcon={<Refresh />}
+            sx={{ mr: 2 }}
+            onClick={loadPatients}
+          >
+            Refresh
+          </Button>
 
-            <TableRow>
+          <Button
+            variant="contained"
+            color="success"
+            startIcon={<Add />}
+            onClick={handleOpen}
+          >
+            Add Patient
+          </Button>
 
-              <TableCell>ID</TableCell>
+        </Box>
 
-              <TableCell>Name</TableCell>
+      </Box>
 
-              <TableCell>Age</TableCell>
-
-              <TableCell>Gender</TableCell>
-
-              <TableCell>Phone</TableCell>
-
-              <TableCell>Action</TableCell>
-
-            </TableRow>
-
-          </TableHead>
-
-          <TableBody>
-
-            {patients.map((p) => (
-
-              <TableRow key={p.id}>
-
-                <TableCell>{p.id}</TableCell>
-
-                <TableCell>{p.name}</TableCell>
-
-                <TableCell>{p.age}</TableCell>
-
-                <TableCell>{p.gender}</TableCell>
-
-                <TableCell>{p.phone}</TableCell>
-
-                <TableCell>
-
-                  <Button
-                    color="error"
-                    onClick={() => deletePatient(p.id)}
-                  >
-                    Delete
-                  </Button>
-
-                </TableCell>
-
-              </TableRow>
-
-            ))}
-
-          </TableBody>
-
-        </Table>
-
+      <Paper
+        sx={{
+          height: 600,
+          width: "100%"
+        }}
+      >
+        <DataGrid
+          rows={filteredPatients}
+          columns={columns}
+          loading={loading}
+          pageSizeOptions={[5, 10, 20]}
+          initialState={{
+            pagination: {
+              paginationModel: {
+                pageSize: 5,
+              },
+            },
+          }}
+          disableRowSelectionOnClick
+        />
       </Paper>
 
       <Dialog
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={handleClose}
+        fullWidth
+        maxWidth="sm"
       >
 
         <DialogTitle>
-
-          Add Patient
-
+          {editing ? "Edit Patient" : "Add Patient"}
         </DialogTitle>
 
         <DialogContent>
 
           <TextField
+            margin="dense"
             fullWidth
             label="Name"
-            margin="dense"
             value={patient.name}
             onChange={(e) =>
               setPatient({
@@ -184,9 +380,10 @@ function Patients() {
           />
 
           <TextField
-            fullWidth
-            label="Age"
             margin="dense"
+            fullWidth
+            type="number"
+            label="Age"
             value={patient.age}
             onChange={(e) =>
               setPatient({
@@ -197,9 +394,9 @@ function Patients() {
           />
 
           <TextField
+            margin="dense"
             fullWidth
             label="Gender"
-            margin="dense"
             value={patient.gender}
             onChange={(e) =>
               setPatient({
@@ -210,9 +407,9 @@ function Patients() {
           />
 
           <TextField
+            margin="dense"
             fullWidth
             label="Phone"
-            margin="dense"
             value={patient.phone}
             onChange={(e) =>
               setPatient({
@@ -226,20 +423,43 @@ function Patients() {
 
         <DialogActions>
 
-          <Button onClick={() => setOpen(false)}>
+          <Button
+            onClick={handleClose}
+          >
             Cancel
           </Button>
 
           <Button
             variant="contained"
-            onClick={addPatient}
+            onClick={savePatient}
           >
-            Save
+            {editing ? "Update" : "Save"}
           </Button>
 
         </DialogActions>
 
       </Dialog>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() =>
+          setSnackbar({
+            ...snackbar,
+            open: false,
+          })
+        }
+      >
+
+        <Alert
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+
+      </Snackbar>
 
     </MainLayout>
   );

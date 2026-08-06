@@ -29,7 +29,7 @@ function App() {
 
         <Route path="/ai" element={<AIPredict />} />
 
-      </Routes>
+            </Routes>
     </BrowserRouter>
   );
 }
